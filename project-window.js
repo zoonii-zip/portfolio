@@ -292,7 +292,8 @@
     const folio=currentLeaf?.querySelector('.book-folio')?.textContent;
     cancelBookTurn();
     book.querySelectorAll('.book-spread,.book-leaf').forEach(el=>{el.hidden=false;el.inert=false;});
-    bookUnits=[...book.querySelectorAll(bookMobile.matches?'.book-leaf':'.book-spread')];
+    book.querySelectorAll('.book-leaf.is-blank').forEach(leaf=>{leaf.hidden=bookMobile.matches;leaf.inert=bookMobile.matches;});
+    bookUnits=[...book.querySelectorAll(bookMobile.matches?'.book-leaf:not(.is-blank)':'.book-spread')];
     const preserved=folio?bookUnits.findIndex(unit=>[...unit.querySelectorAll('.book-folio')].some(el=>el.textContent===folio)):-1;
     updateBookTones();renderBookDots();
     showBookPage(Math.max(0,preserved));
@@ -389,6 +390,32 @@
       if(t<1)state.frame=requestAnimationFrame(draw);else cancelBookTurn(true);
     }
     draw(state.started);
+  }
+  function makeOttogiBook() {
+    const book=document.createElement('article');
+    book.className='project-case illustration-book ottogi-book';
+    for(let i=0;i<9;i+=2){
+      const spread=document.createElement('section');
+      spread.className='book-spread';
+      spread.setAttribute('aria-label', '펼침면 '+(i/2+1));
+      for(let side=0;side<2;side++){
+        const n=i+side+1,leaf=document.createElement('div'),body=document.createElement('div');
+        leaf.className='book-leaf '+(side?'is-right':'is-left')+(n>9?' is-blank':'');
+        body.className='book-leaf-content';
+        if(n<=9){
+          const img=document.createElement('img');
+          img.src='/assets/illustration-projects/ottogi/magazine/page-'+String(n).padStart(2,'0')+'.jpg';
+          img.alt='와이로운 독립생활 포트폴리오 '+n+'페이지';
+          img.width=1414;img.height=1800;img.decoding='async';img.loading=n>2?'lazy':'eager';
+          body.append(img);
+        }else leaf.setAttribute('aria-hidden','true');
+        const folio=document.createElement('span');
+        folio.className='book-folio';folio.setAttribute('aria-hidden','true');folio.textContent=String(n).padStart(2,'0');
+        leaf.append(body,folio);spread.append(leaf);
+      }
+      book.append(spread);
+    }
+    return book;
   }
   function makeIllustrationBook(article) {
     const book = document.createElement('article');
@@ -487,7 +514,7 @@
     dialog.querySelector('.book-title').textContent = article.querySelector('h1').textContent;
     dialog.querySelector('.book-pagination').hidden=!isBook;
     content.setAttribute('aria-label', isBook ? '책 포트폴리오 · 스크롤 또는 방향키로 책장 넘기기' : '포트폴리오 상세 내용');
-    content.replaceChildren(isBook ? makeIllustrationBook(article) : article);
+    content.replaceChildren(isBook ? (path === '/projects/illustration1/' ? makeOttogiBook() : makeIllustrationBook(article)) : article);
     content.scrollTo({top:0,behavior:'instant'});
     if(isBook)setupBook();
     address.textContent = 'zoonii.zip' + path;
