@@ -331,6 +331,7 @@
     const back=mobile?target:target.children[direction>0?0:1];
     if([...front.querySelectorAll('video'),...back.querySelectorAll('video')].some(video=>video.readyState<2&&!video.poster)){showBookPage(nextIndex);return;}
     const book=content.querySelector('.illustration-book');
+    const isOttogi=book.classList.contains('ottogi-book');
     const width=front.offsetWidth,height=front.offsetHeight;
     if(!width||!height){showBookPage(nextIndex);return;}
     fitBookPages();
@@ -348,7 +349,7 @@
     if(hold){hold.classList.add('book-turn-hold');hold.style.left=direction>0?'0':'50%';layer.append(hold);}
     const shadow=document.createElement('div');shadow.className='book-turn-shadow';shadow.style.left=hinge+'px';layer.append(shadow);
     // Opaque page crops overlap so subpixel compositing cannot expose seams in the curved surface.
-    const strips=[],count=24,stripWidth=width/count,overlap=6;
+    const strips=[],count=isOttogi?32:24,stripWidth=width/count,overlap=6;
     for(let i=0;i<count;i++){
       const distance=(i+.5)/count,strip={distance,curlFactor:Math.pow(distance,.8)};
       for(const [side,template,crop] of [['front',frontCopy,direction>0?i:count-i-1],['back',backCopy,direction>0?count-i-1:i]]){
@@ -360,9 +361,9 @@
     }
     book.append(layer);dialog.classList.add('is-turning');
     const faceWidth=stripWidth+overlap*2;
-    const state={layer,frame:0,started:performance.now(),duration:960};bookTurn=state;
+    const state={layer,frame:0,started:performance.now(),duration:isOttogi?1120:960};bookTurn=state;
     // The whole book leans into the turn and settles as the leaf lands, within the turn's own time.
-    bookMotion.push(book.animate([{transform:'none'},{transform:`rotateY(${-direction*2.2}deg) rotateX(1deg) scale(.982)`,offset:.4},{transform:`rotateY(${direction*.45}deg) scale(1.004)`,offset:.88},{transform:'none'}],{duration:state.duration,easing:'cubic-bezier(.3,0,.2,1)'}));
+    bookMotion.push(book.animate(isOttogi ? [{transform:'none'},{transform:`rotateY(${-direction*.9}deg) rotateX(.35deg) scale(.993)`,offset:.42},{transform:'none'}] : [{transform:'none'},{transform:`rotateY(${-direction*2.2}deg) rotateX(1deg) scale(.982)`,offset:.4},{transform:`rotateY(${direction*.45}deg) scale(1.004)`,offset:.88},{transform:'none'}],{duration:state.duration,easing:'cubic-bezier(.3,0,.2,1)'}));
     const revealed=mobile?target:target.children[direction>0?1:0];
     for(const [leaf,delay] of [[revealed,state.duration*.62],[mobile?null:back,state.duration]]){
       leaf?.querySelectorAll(bookCaptions).forEach((caption,i)=>{
@@ -373,7 +374,7 @@
       if(bookTurn!==state)return;
       const t=Math.min(1,(now-state.started)/state.duration);
       // A gentle start and landing, with the free edge following the binding a little later.
-      const progress=t*t*(3-2*t),sweep=Math.PI*progress,shade=Math.sin(Math.PI*progress),curl=.72*shade;
+      const progress=isOttogi?t*t*t*(t*(t*6-15)+10):t*t*(3-2*t),sweep=Math.PI*progress,shade=Math.sin(Math.PI*progress),curl=(isOttogi ? .48 : .72)*shade;
       let x=0,z=0;
       for(const strip of strips){
         const angle=sweep-curl*strip.curlFactor,cosine=Math.cos(angle),sine=Math.sin(angle);
