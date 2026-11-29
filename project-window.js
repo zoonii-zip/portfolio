@@ -331,7 +331,7 @@
     const back=mobile?target:target.children[direction>0?0:1];
     if([...front.querySelectorAll('video'),...back.querySelectorAll('video')].some(video=>video.readyState<2&&!video.poster)){showBookPage(nextIndex);return;}
     const book=content.querySelector('.illustration-book');
-    const isOttogi=book.classList.contains('ottogi-book');
+    const isOttogi=book.classList.contains('ottogi-book')||book.classList.contains('umbro-book');
     const width=front.offsetWidth,height=front.offsetHeight;
     if(!width||!height){showBookPage(nextIndex);return;}
     fitBookPages();
@@ -408,6 +408,32 @@
           img.src='/assets/illustration-projects/ottogi/magazine/page-'+String(n).padStart(2,'0')+'.jpg';
           img.alt='와이로운 독립생활 포트폴리오 '+n+'페이지';
           img.width=1414;img.height=1800;img.decoding='async';img.loading=n>2?'lazy':'eager';
+          body.append(img);
+        }else leaf.setAttribute('aria-hidden','true');
+        const folio=document.createElement('span');
+        folio.className='book-folio';folio.setAttribute('aria-hidden','true');folio.textContent=String(n).padStart(2,'0');
+        leaf.append(body,folio);spread.append(leaf);
+      }
+      book.append(spread);
+    }
+    return book;
+  }
+  function makeUmbroBook() {
+    const book=document.createElement('article');
+    book.className='project-case illustration-book umbro-book';
+    for(let i=0;i<14;i+=2){
+      const spread=document.createElement('section');
+      spread.className='book-spread';
+      spread.setAttribute('aria-label', '펼침면 '+(i/2+1));
+      for(let side=0;side<2;side++){
+        const n=i+side+1,leaf=document.createElement('div'),body=document.createElement('div');
+        leaf.className='book-leaf '+(side?'is-right':'is-left')+(n>14?' is-blank':'');
+        body.className='book-leaf-content';
+        if(n<=14){
+          const img=document.createElement('img');
+          img.src='/assets/illustration-projects/umbro/magazine/page-'+String(n).padStart(2,'0')+'.webp';
+          img.alt='엄브로 포트폴리오 '+n+'페이지';
+          img.width=1366;img.height=1740;img.decoding='async';img.loading=n>2?'lazy':'eager';
           body.append(img);
         }else leaf.setAttribute('aria-hidden','true');
         const folio=document.createElement('span');
@@ -515,7 +541,7 @@
     dialog.querySelector('.book-title').textContent = article.querySelector('h1').textContent;
     dialog.querySelector('.book-pagination').hidden=!isBook;
     content.setAttribute('aria-label', isBook ? '책 포트폴리오 · 스크롤 또는 방향키로 책장 넘기기' : '포트폴리오 상세 내용');
-    content.replaceChildren(isBook ? (path === '/projects/illustration1/' ? makeOttogiBook() : makeIllustrationBook(article)) : article);
+    content.replaceChildren(isBook ? (path === '/projects/illustration1/' ? makeOttogiBook() : path === '/projects/illustration0/' ? makeUmbroBook() : makeIllustrationBook(article)) : article);
     content.scrollTo({top:0,behavior:'instant'});
     if(isBook)setupBook();
     address.textContent = 'zoonii.zip' + path;
@@ -571,3 +597,4 @@
     event.stopPropagation();
   }, true);
 })();
+
